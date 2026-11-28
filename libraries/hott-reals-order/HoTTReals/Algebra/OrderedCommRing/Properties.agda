@@ -10,6 +10,8 @@ open import Cubical.Algebra.OrderedCommRing.Morphisms
 import Cubical.Algebra.OrderedCommRing.Properties as
   CubicalOrderedCommRingProperties
 
+open import Cubical.Data.Nat as ℕ using (ℕ ; suc ; zero)
+
 open import Cubical.Relation.Binary.Order.Pseudolattice
 
 open import HoTTReals.Algebra.OrderedAbGroup.Base
@@ -45,10 +47,12 @@ module _ (R' : OrderedCommRing ℓ ℓ') where
     R = fst R'
     RCR = OrderedCommRing→CommRing R'
   open OrderedCommRingStr (snd R')
+  open CubicalOrderedCommRingProperties.OrderedCommRingReasoning R'
+  open Exponentiation RCR
 
   module OrderedCommRingTheory where
     open CubicalOrderedCommRingProperties.OrderedCommRingTheory R' using
-      ( abs ; 0≤abs ; ²∘abs≡² ; ·MonoL≤ ; ¬<→≥ ; 0≤·Closed)
+      ( abs ; 0≤abs ; ²∘abs≡² ; ·MonoL≤ ; ¬<→≥ ; 0≤·Closed ; 0≤→0≤^)
 
     0≤→<→²<² : {x y : R} → 0r ≤ x → x < y → x · x < y · y
     0≤→<→²<² {x} {y} 0≤x x<y =
@@ -84,6 +88,13 @@ module _ (R' : OrderedCommRing ℓ ℓ') where
         (abs x · abs x) · (abs y · abs y)
           ≡⟨ solve! RCR ⟩
         (abs x · abs y) · (abs x · abs y) ∎
+
+    0≤→^MonoR≤₊ : ∀ n {x y} → 0r ≤ x → x ≤ y → x ^ n ≤ y ^ n
+    0≤→^MonoR≤₊ zero    {_} {_} 0≤x x≤y = is-refl 1r
+    0≤→^MonoR≤₊ (suc n) {x} {y} 0≤x x≤y = begin≤
+      x · x ^ n ≤⟨ [ _ , 0≤x ]·≤ 0≤→^MonoR≤₊ n 0≤x x≤y ⟩
+      x · y ^ n ≤⟨ x≤y ≤·[ _ ^ n , 0≤→0≤^ _ n (is-trans≤ _ _ _ 0≤x x≤y) ] ⟩
+      y · y ^ n ◾
 
 module OrderedCommRingMorphismsProperties
   {A : Type ℓ} {B : Type ℓ'}
