@@ -6,12 +6,18 @@ module HoTTReals.Relation.Premetric.Instances.Reals where
 
 open import Cubical.Foundations.Prelude
 
+open import Cubical.Algebra.ArchimedeanField.Instances.Rationals
+
 open import Cubical.Data.Fast.Int as ℤ using (ℤ ; pos ; neg ; negsuc)
 open import Cubical.Data.NatPlusOne as ℕ₊₁
 open import Cubical.Data.Rationals as ℚ using (ℚ ; [_/_])
 import Cubical.Data.Rationals.Order as ℚ
 open import Cubical.Data.Rationals.Positive
 
+open import Cubical.Relation.Premetric.Mappings
+open import HoTTReals.Relation.Premetric.Instances.ArchimedeanField
+open import Cubical.Relation.Premetric.Instances.Function
+open import HoTTReals.Relation.Premetric.Instances.Function
 open import Cubical.Relation.Premetric.Instances.Rationals as ℚ
 
 open import HoTTReals.Relation.Premetric.Completion.Base ℚPrSpace public renaming (
@@ -21,6 +27,12 @@ open import HoTTReals.Relation.Premetric.Completion.Properties _ ℚPrSpace
     isSetℭ to isSetℝ ; ℭPremetricSpace to ℝPrSpace ; isCompleteℭ to isCompleteℝ
   ; isInjectiveι to isInjectiveRat ; isEmbeddingι to isEmbeddingRat
   ; ιᴵ to ratᴵ ; ιⁿ to ratⁿ ; ιᶜ to ratᶜ ; ιᵘᶜ to ratᵘᶜ ; ιᴸ to ratᴸ)
+open import HoTTReals.Relation.Premetric.Completion.LiftMappings
+open import HoTTReals.Relation.Premetric.Instances.ArchimedeanField.Completion
+  ℓ-zero ℚArchimedeanField
+open ∘Properties ℚPrSpace
+open nAry.nAryLiftⁿ ℚPrSpace ℝPrSpace isCompleteℝ
+private module ℚ≈ = AFSpaceProperties ℚArchimedeanField
 
 pattern Δrat< p = rat-rat (ℚ.pos<pos p)
 
@@ -39,3 +51,7 @@ instance
 private
   _ : -12297292 ∼[ 2178271827 ] -12296294
   _ = Δrat< tt
+
+  -- multiplication on the left by a rational, and on the right by a real number
+  rat_·_ : ℚ → ℝ → ℝ
+  rat_·_ q = fst [ q ]·ᴸ

@@ -211,12 +211,12 @@ module nAry (M : PremetricSpace ℓM (ℓ-max ℓM ℓM')) (N : PremetricSpace �
   private ℭM = ℭPremetricSpace ℓM' M
 
   module nAryLiftⁿ (N-com : isComplete N) where
+    open ∘Properties ℭM
 
     _AryLiftNEⁿ : (n : ℕ) → NE[ n AryNE[ M , N ]PrSpace , n AryNE[ ℭM , N ]PrSpace ]
     zero  AryLiftNEⁿ = idⁿ
     suc n AryLiftNEⁿ = (n AryLiftNEⁿ ⁿ∘ⁿ-) ∘NE liftNEⁿ where
-      open ∘Properties ℭM
       open Liftⁿ M (n AryNE[ M , N ]PrSpace) (isCompleteNAryNE n M N N-com)
 
-    _AryLiftNE : (n : ℕ) → n AryNE[ M , N ] → n AryNE[ ℭM , N ]
-    n AryLiftNE = fst (n AryLiftNEⁿ)
+    _AryLiftNE_ : (n : ℕ) → n AryNE[ M , N ] → n AryNE[ ℭM , N ]
+    _AryLiftNE_ n = fst (n AryLiftNEⁿ)
