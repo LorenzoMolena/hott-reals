@@ -23,11 +23,7 @@ open import Cubical.HITs.PropositionalTruncation.Monad
 open PremetricStr
 open PremetricTheory
 
--- nAry function space
-
-pattern fzero' = (0 , tt)
-pattern fone'  = (1 , tt)
--- pattern fsuc' k =  (suc (k .fst) , k .snd) -- (suc (fst k) , snd k)
+-- Multi-function space
 
 private
   variable
@@ -36,11 +32,6 @@ private
 
   ℓnAry : Level → Level → Level → Level → ℕ → Level
   ℓnAry ℓM ℓM' ℓN ℓN' n = nAryLevel (ℓ-max (ℓ-max ℓM ℓM') (nAryLevel ℓM ℓN' n)) ℓN n
-
-Multi_→PrSp_ : depVec (λ _ → Type ℓM) n → PremetricSpace ℓN ℓN'
-             → PremetricSpace (nAryLevel ℓM ℓN n) (nAryLevel ℓM ℓN' n)
-Multi_→PrSp_ {n = zero}  ⋆        N = N
-Multi_→PrSp_ {n = suc n} (A □ As) N = A →PrSp (Multi As →PrSp N)
 
 Multi[_]→PrSp_ : Vec (Type ℓM) n → PremetricSpace ℓN ℓN'
                → PremetricSpace (nAryLevel ℓM ℓN n) (nAryLevel ℓM ℓN' n)
@@ -93,39 +84,15 @@ isCompleteNAryNE []       N N-com = N-com
 isCompleteNAryNE (M ∷ Ms) N N-com = isCompleteNE M _ (isCompleteNAryNE Ms N N-com)
 
 private
-  ∀⃗isNE : (M : Vec (PremetricSpace ℓM ℓM') (suc (suc n))) → (N : PremetricSpace ℓN ℓN')
-         → ⟨ Multi[ Vec.map ⟨_⟩ M ]→PrSp N ⟩ → Type (ℓ-max (ℓ-max ℓM ℓM') ℓN')
-  ∀⃗isNE (A ∷ B ∷ [])     N f = (a : ⟨ A ⟩) → IsNonExpansive (snd B) (f a) (snd N)
-  ∀⃗isNE (A ∷ B ∷ C ∷ Ds) N f = (a : ⟨ A ⟩) → ∀⃗isNE (B ∷ C ∷ Ds) N (f a)
-
   onVarIsNE : (M : Vec (PremetricSpace ℓM ℓM') n) → (N : PremetricSpace ℓN ℓN')
             → Fin n → ⟨ Multi[ Vec.map ⟨_⟩ M ]→PrSp N ⟩ → Type (ℓ-max (ℓ-max ℓM ℓM') ℓN')
-  onVarIsNE (A ∷ [])     N fzero'      f = IsNonExpansive (snd A) f (snd N)
-  onVarIsNE (A ∷ B ∷ Cs) N fzero'      f = ∀ b → onVarIsNE (A ∷ Cs) N 0 (flip f b)
+  onVarIsNE (A ∷ [])     N (zero  , _) f = IsNonExpansive (snd A) f (snd N)
+  onVarIsNE (A ∷ B ∷ Cs) N (zero  , _) f = ∀ b → onVarIsNE (A ∷ Cs) N 0 (flip f b)
   onVarIsNE (A ∷ Bs)     N (suc k , p) f = ∀ a → onVarIsNE Bs N (k , p) (f a)
-
-  onVarSucIsNE : (A : PremetricSpace ℓM ℓM')
-               → (M : Vec (PremetricSpace ℓM ℓM') n) → (N : PremetricSpace ℓN ℓN')
-               → (k : Fin n)
-               → (f : ⟨ Multi[ Vec.map ⟨_⟩ (A ∷ M) ]→PrSp N ⟩)
-               → onVarIsNE (A ∷ M) N (fsuc k) f
-               → ∀ a → onVarIsNE M N k (f a)
-  -- onVarSucIsNE A (B ∷ [])    N k f isNExₖ₊₁ = isNExₖ₊₁
-  -- onVarSucIsNE A (B ∷ x ∷ M) N k f isNExₖ₊₁ = isNExₖ₊₁
-  onVarSucIsNE A (B ∷ Cs) N k f isNExₖ₊₁ = isNExₖ₊₁
 
 isMultiNE : (M : Vec (PremetricSpace ℓM ℓM') n) → (N : PremetricSpace ℓN ℓN')
           → ⟨ Multi[ Vec.map ⟨_⟩ M ]→PrSp N ⟩ → Type (ℓ-max (ℓ-max ℓM ℓM') ℓN')
 isMultiNE {n = n} M N f = ∀ (k : Fin n) → onVarIsNE M N k f
-
-isMultiNE→OnVarSucIsNE : (A : PremetricSpace ℓM ℓM')
-                       → (M : Vec (PremetricSpace ℓM ℓM') n)
-                       → (N : PremetricSpace ℓN ℓN')
-                       → (f : ⟨ Multi[ Vec.map ⟨_⟩ (A ∷ M) ]→PrSp N ⟩)
-                       → isMultiNE (A ∷ M) N f
-                       → ∀ a → isMultiNE M N (f a)
-isMultiNE→OnVarSucIsNE A (B ∷ Cs) N f isNE a k = isNE (fsuc k) a
--- onVarSucIsNE A Bs N k f (isNE (fsuc k)) a
 
 isMultiNE$ : (A : PremetricSpace ℓM ℓM') → (M : Vec (PremetricSpace ℓM ℓM') n)
            → (N : PremetricSpace ℓN ℓN')
@@ -183,10 +150,11 @@ module BinaryNE {A B : PremetricSpace ℓM ℓM'} {N : PremetricSpace ℓN ℓN'
 
   flipNE : MultiNE[ A ∷ B ∷ [] , N ] → MultiNE[ B ∷ A ∷ [] , N ]
   flipNE f = MakeMultiNE.go isNE where
+    module f = IsNonExpansive (snd f)
     isNE : MakeMultiNE (B ∷ A ∷ []) N
     isNE .fun = flip (f $NE₂)
-    isNE .ne≈ fzero' a        = snd (fst f a)
-    isNE .ne≈ fone'  b .pres≈ = λ x y ε → flip (ptw≈ _ _ ε) b ∘ pres≈ (snd f) x y ε
+    isNE .ne≈ (zero     , _) a = snd (fst f a)
+    isNE .ne≈ (suc zero , _) b .pres≈ = λ x y ε → flip (ptw≈ _ _ ε) b ∘ f.pres≈ x y ε
 
   _[_,-]ⁿ : MultiNE[ A ∷ B ∷ [] , N ] → ⟨ A ⟩ → NE[ B , N ]
   _[_,-]ⁿ = fst
