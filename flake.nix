@@ -13,13 +13,18 @@
       url = "github:utahplt/cubical/hott-reals";
       flake = false;
     };
+    agda-mcp = {
+      url = "github:broughjt/agda-mcp";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.flake-utils.follows = "flake-utils";
+    };
   };
 
-  outputs = { self, nixpkgs, flake-utils, cubical }:
+  outputs = { self, nixpkgs, flake-utils, cubical, agda-mcp }:
     flake-utils.lib.eachDefaultSystem
       (system:
         let
-          pkgs = nixpkgs.legacyPackages.${system};
+          pkgs = nixpkgs.legacyPackages.${system}.extend agda-mcp.overlays.default;
           cubical' = pkgs.agdaPackages.cubical.overrideAttrs (_: {
             version = "hott-reals-${cubical.shortRev}";
             src = cubical;
@@ -33,7 +38,7 @@
           libraries = rec {
             hott-reals-order = library "hott-reals-order" [ cubical' ];
             hott-reals-completion = library "hott-reals-completion" [ cubical' ];
-            hott-reals = library "hott-reals" [ cubical' hott-reals-order ];
+            hott-reals = library "hott-reals" [ cubical' hott-reals-order  hott-reals-completion ];
           };
         in
           {
@@ -42,10 +47,12 @@
               default = libraries.hott-reals;
             };
 
-            checks = libraries;
+            checks = libraries // { inherit (pkgs) agdai; };
 
             devShells.default = pkgs.mkShell {
-              buildInputs = [ pkgs.agda.unwrapped ];
+              buildInputs = [ pkgs.agda.unwrapped pkgs.agdai pkgs.typst ];
+              TYPST_FONT_PATHS = "${pkgs.julia-mono}/share/fonts";
+              TYPST_IGNORE_SYSTEM_FONTS = "true";
               shellHook = ''
                 root=$(git rev-parse --show-toplevel)
                 export AGDA_DIR="$root/.agda"

@@ -23,7 +23,7 @@ Right now, the content is just enough to get started:
 
 | Library                 | Depends on         | Contents                                                |
 |-------------------------|--------------------|---------------------------------------------------------|
-| `hott-reals-order`      | utahplt/cubical    | ordered abelian groups, lattice and ordered ring lemmas |
+| `hott-reals-order`      | utahplt/cubical    | ordered commutative ring lemmas                         |
 | `hott-reals-completion` | utahplt/cubical    | the completion of a premetric space                     |
 | `hott-reals`            | `hott-reals-order` | the main library                                        |
 
@@ -31,13 +31,14 @@ We need to go through the Agda on the `beans` branch and port it here, cleaning 
 
 Premetric completions
 
-- [ ] Eliminators
-- [ ] Properties of closeness, for example that the completion is a complete premetric space
-- [ ] Extension principles for various classes of functions
+- [x] Eliminators
+- [x] Properties of closeness, for example that the completion is a complete premetric space
+- [x] Extension principles for univariate non-espansive and lipschitz functions
+- [ ] More general extension principles
 
 Reals
 
-- [ ] Definition
+- [x] Definition
 - [ ] Algebra: addition, lattice, multiplication, reciprocal
 - [ ] Order: non-strict and strict inequality, addition compatibility, magnitude, multiplication compatibility
 - [ ] Archimedean ordered field
@@ -74,14 +75,41 @@ Editors:
 Development
 ---
 
-Ultimately, our goal is to get much of this content merged into [agda/cubical](https://github.com/agda/cubical). However, it is too much for one PR, so the plan is to develop the content here and then make small, incremental PRs to cubical. There are two open now:
+Ultimately, our goal is to get much of this content merged into [agda/cubical](https://github.com/agda/cubical). However, it is too much for one PR, so the plan is to develop the content here and then make small, incremental PRs to cubical. Our PRs so far:
 
-- https://github.com/agda/cubical/pull/1331: Heyting, ordered, and Archimedean fields
-- https://github.com/agda/cubical/pull/1333: Positive rationals and premetric spaces
+- https://github.com/agda/cubical/pull/1331: Heyting, ordered, and Archimedean fields (merged)
+- https://github.com/agda/cubical/pull/1333: Positive rationals and premetric spaces (merged)
+- https://github.com/agda/cubical/pull/1345: Ordered abelian groups (open)
 
 The libraries here depend on a fork of cubical, [`utahplt/cubical`](https://github.com/utahplt/cubical), with all our open pull requests merged.
 
 There are several libraries (`hott-reals`, `hott-reals-order`, `hott-reals-completion`). The idea is that new work starts in `hott-reals`. When the boundaries of a topic become clear, code can be moved to a dedicated library, e.g. `hott-reals-completion`. Then, when it is ready, we can make small adjustments to turn a given library into a PR to cubical.
+
+### Blueprint
+
+The blueprint document contains natural-language versions of the statements and proofs in the formalization. It follows the Lean blueprint convention (https://github.com/PatrickMassot/leanblueprint) and is written in Typst (https://typst.app/), which is available through the Nix dev shell. To build the PDF:
+
+```
+typst compile blueprint.typ
+```
+
+To keep the PDF updated while you make edits, leave this running:
+
+```
+typst watch blueprint.typ
+```
+
+The entrypoint is at `blueprint.typ` and everything else is in `blueprint/`. We split the text up into sections in `blueprint/sections/`, each corresponding to an Agda module in the formalization. Each statement is tagged with the corresponding Agda declaration:
+
+```typst
+#lemma(<negFlipLe>, agda: "-Flip≤")[
+  For all $x, y : G$, if $x <= y$, then $-y <= -x$.
+]
+```
+
+To add a section, make a new file in `blueprint/sections/` and add it to the `chapters` list in `blueprint.typ`.
+
+So far the blueprint covers pseudolattices, ordered abelian groups and ordered commutative rings. The rest is being ported from an older LaTeX version that corresponded to the content in the `beans` branch.
 
 ### Adding a new library
 
