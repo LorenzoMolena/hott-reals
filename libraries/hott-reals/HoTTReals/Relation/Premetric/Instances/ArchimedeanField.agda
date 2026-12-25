@@ -9,6 +9,7 @@ open import Cubical.Foundations.Transport
 open import Cubical.Algebra.ArchimedeanField
 
 open import Cubical.Data.Empty as ⊥
+open import Cubical.Data.Nat as ℕ using (ℕ ; zero ; suc)
 open import Cubical.Data.Rationals.Positive
 open import Cubical.Data.Vec
 open import Cubical.Data.Vec.NAry
@@ -40,11 +41,11 @@ module AFSpaceProperties (A : ArchimedeanField ℓA ℓA') where
 
   open IsIsometry
   open IsNonExpansive
-  open MakeNAryNE
+  open MakeMultiNE
 
-  +ⁿ : 2 AryNE[ APrSpace , APrSpace ]
-  +ⁿ = MakeNAryNE.go +BinaryNE where
-    +BinaryNE : MakeNAryNE 2 APrSpace APrSpace
+  +ⁿ : MultiNE[ APrSpace ∷ APrSpace ∷ [] , APrSpace ]
+  +ⁿ = MakeMultiNE.go +BinaryNE where
+    +BinaryNE : MakeMultiNE (APrSpace ∷ APrSpace ∷ []) APrSpace
     +BinaryNE .fun = _+_
-    +BinaryNE .ne≈ .fst  x       .pres≈ _ _ ε = subst (_< ι₊ ε) $ cong abs $ solve! ACR
-    +BinaryNE .ne≈ .snd (x ∷ []) .pres≈ _ _ ε = subst (_< ι₊ ε) $ cong abs $ solve! ACR
+    +BinaryNE .ne≈ (zero     , _) y .pres≈ _ _ ε = subst (_< _) $ cong abs $ solve! ACR
+    +BinaryNE .ne≈ (suc zero , _) x .pres≈ _ _ ε = subst (_< _) $ cong abs $ solve! ACR

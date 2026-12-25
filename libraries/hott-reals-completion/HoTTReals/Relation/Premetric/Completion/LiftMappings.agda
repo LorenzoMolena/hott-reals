@@ -10,16 +10,15 @@ open import Cubical.Foundations.Structure
 open import Cubical.Foundations.HLevels
 open import Cubical.Foundations.Isomorphism
 
-import Cubical.Data.Rationals.Properties as ℚ
-open import Cubical.Data.Nat
+open import Cubical.Data.Nat.Base
+open import Cubical.Data.Rationals.Properties as ℚ
 open import Cubical.Data.Rationals.Positive
 open import Cubical.Data.Sigma
+open import Cubical.Data.Vec as []
 
 open import Cubical.HITs.PropositionalTruncation as PT
 open import Cubical.HITs.PropositionalTruncation.Monad
 
-open import Cubical.Algebra.CommRing
-open import Cubical.Algebra.CommRing.Instances.Rationals renaming (ℚCommRing to ℚCR)
 open import Cubical.Algebra.OrderedCommRing.Instances.Rationals
 
 open import Cubical.Relation.Premetric
@@ -28,9 +27,8 @@ open import Cubical.Relation.Premetric.Instances.Function
 open import HoTTReals.Relation.Premetric.Instances.Function
 open import Cubical.Relation.Premetric.Instances.Scaled
 open import HoTTReals.Relation.Premetric.Completion
+open import HoTTReals.Relation.Premetric.Completion.Elim
 import HoTTReals.Relation.Premetric.Completion.Properties as ℭProperties
-
-open import Cubical.Tactics.CommRingSolver
 
 open 1/2∈ℚ
 open PremetricTheory
@@ -38,13 +36,7 @@ open PremetricTheory
 private
   variable
     ℓM ℓM' ℓN ℓN' : Level
-
-private
-  module _ (R : CommRing ℓ-zero) where
-    open CommRingStr (snd R) using () renaming (_+_ to _+r_)
-    opaque
-      lemma : ∀ ε δ η → δ +r (η +r ε) ≡ ε +r (δ +r η)
-      lemma _ _ _ = solve! R
+    n : ℕ
 
 module _ (M : PremetricSpace ℓM (ℓ-max ℓM ℓM')) (N : PremetricSpace ℓN' ℓN) where
 
@@ -56,7 +48,6 @@ module _ (M : PremetricSpace ℓM (ℓ-max ℓM ℓM')) (N : PremetricSpace ℓN
       open PremetricStr (snd ℭM) public
       open ℭProperties ℓM' M public
 
-  open import HoTTReals.Relation.Premetric.Completion.Elim M
   open Elimℭ-Prop
   open RecℭSym
   open IsContinuousAt
@@ -67,7 +58,7 @@ module _ (M : PremetricSpace ℓM (ℓ-max ℓM ℓM')) (N : PremetricSpace ℓN
               → (∀ z → fst f (ι z) ≡ fst g (ι z)) → ∀ z → fst f z ≡ fst g z
   continuous≡ (f , fc) (g , gc) f∘ι≡g∘ι = Elimℭ-Prop.go e where
     open PremetricReasoning N
-    e : Elimℭ-Prop λ x → f x ≡ g x
+    e : Elimℭ-Prop M λ x → f x ≡ g x
     e .funι           = f∘ι≡g∘ι
     e .funLim x xc IH = N.isSeparated≈ _ _ λ ε → proof _ , N.isProp≈ _ _ ε by do
       (δf , ∼δf→≈ε/2) ← fc (lim x xc) .pres≈ (ε /2₊)
@@ -107,15 +98,15 @@ module _ (M : PremetricSpace ℓM (ℓ-max ℓM ℓM')) (N : PremetricSpace ℓN
     liftNE : NE[ M , N ] → NE[ ℭM , N ]
     liftNE (f , is-ne) = RecℭSym.go r , isnonexpansive λ _ _ _ → RecℭSym.go∼ r
       module LiftNonExpansive where
-      r : RecℭSym ⟨ N ⟩ λ u v ε → u N.≈[ ε ] v
+      r : RecℭSym M ⟨ N ⟩ λ u v ε → u N.≈[ ε ] v
       r .funι     = f
       r .funLim   = (fst ∘_) ∘ N-com
       r .funEq    = N.isSeparated≈
       r .ι︵ι     = pres≈ is-ne
-      r .ι︵lim   = λ x y ε δ yc → subst≈ N _ _ (ℚ.+Comm ⟨ δ ⟩₊ ⟨ ε ⟩₊) ∘
-        isLim≈+ N (f x) y (fst (N-com y yc)) δ ε (snd (N-com y yc))
-      r .lim︵lim = λ x y ε δ η xc yc → subst≈ N _ _ (lemma ℚCR ⟨ ε ⟩₊ ⟨ δ ⟩₊ ⟨ η ⟩₊) ∘
-        isLim≈+₂ N x y _ _ ε δ η (snd (N-com x xc)) (snd (N-com y yc))
+      r .ι︵lim   = λ x y ε δ yc → subst≈ N _ _ (+Comm ⟨ δ ⟩₊ ⟨ ε ⟩₊)
+        ∘ isLim≈+ N (f x) y (fst (N-com y yc)) δ ε (snd (N-com y yc))
+      r .lim︵lim = λ x y ε δ η xc yc → subst≈ N _ _ (+Assoc ⟨ δ ⟩₊ _ _ ∙ +Comm _ ⟨ ε ⟩₊)
+        ∘ isLim≈+₂ N x y _ _ ε δ η (snd (N-com x xc)) (snd (N-com y yc))
       r .isSym︵  = N.isSym≈
       r .isProp︵ = N.isProp≈
 
@@ -134,7 +125,7 @@ module _ (M : PremetricSpace ℓM (ℓ-max ℓM ℓM')) (N : PremetricSpace ℓN
               → (∀ x δ → fst f x N.≈[ ε +₊ δ ] fst g x)
               →  ∀ x δ → fst (liftNE f) x N.≈[ ε +₊ δ ] fst (liftNE g) x
     ≈→liftNE≈ f g ε f≈g = Elimℭ-Prop.go r module ≈→liftNE≈ where
-      r : Elimℭ-Prop λ x → ∀ δ → fst (liftNE f) x N.≈[ ε +₊ δ ] fst (liftNE g) x
+      r : Elimℭ-Prop M λ x → ∀ δ → fst (liftNE f) x N.≈[ ε +₊ δ ] fst (liftNE g) x
       r .funι             = f≈g
       r .funLim x xc IH δ = subst≈ N
         (limN (fst (liftNE f) ∘ x) (isCauchyliftNE f x xc))
@@ -175,13 +166,13 @@ module _ (M : PremetricSpace ℓM (ℓ-max ℓM ℓM')) (N : PremetricSpace ℓN
 
   module Liftᴸ (N-com : isComplete N) where
     module _ (L : ℚ₊) where
-      open Scaled N L renaming (·PremetricSpace to L·N)
-      open Liftⁿ {ℓM' = ℓM'} M L·N (isComplete· N-com)
-      open Iso
 
       liftLipschitzWith : Σ[ f ∈ _ ] IsLipschitzWith (snd M)  f (snd N) L
                         → Σ[ g ∈ _ ] IsLipschitzWith (snd ℭM) g (snd N) L
-      liftLipschitzWith = L[,]≅NE[,·] ℭM N L .inv ∘ liftNE ∘ L[,]≅NE[,·] M N L .fun
+      liftLipschitzWith =
+          Iso.inv (L[,]≅NE[,·] ℭM N L)
+        ∘ Liftⁿ.liftNE {ℓM' = ℓM'} M (L ·₊PrSp N) (Scaled.isComplete· N L N-com)
+        ∘ Iso.fun (L[,]≅NE[,·] M N L)
 
       liftLipschitzWithᴸ : Σ[ f ∈ _ ] IsLipschitzWith (snd M) f (snd N) L → L[ ℭM , N ]
       liftLipschitzWithᴸ = map-snd (∣_∣₁ ∘ (L ,_)) ∘ liftLipschitzWith
@@ -207,16 +198,17 @@ module _ (M : PremetricSpace ℓM (ℓ-max ℓM ℓM')) (N : PremetricSpace ℓN
     liftL∘ι : (f : L[ M , N ]) → fst (liftL f) ∘ ι ≡ fst f
     liftL∘ι = snd ∘ ΣLiftL
 
-module nAry (M : PremetricSpace ℓM (ℓ-max ℓM ℓM')) (N : PremetricSpace ℓN ℓN') where
-  private ℭM = ℭPremetricSpace ℓM' M
+module MultiLiftⁿ {ℓM} ℓM' (N : PremetricSpace ℓN ℓN') (Nc : isComplete N) where
+  private
+    ℭPr = ℭPremetricSpace {ℓM} ℓM'
 
-  module nAryLiftⁿ (N-com : isComplete N) where
+  multiLiftNEⁿ : (M : Vec (PremetricSpace ℓM (ℓ-max ℓM ℓM')) n)
+               → NE[ MultiNE[ M , N ]PrSpace , MultiNE[ [].map ℭPr M , N ]PrSpace ]
+  multiLiftNEⁿ []       = idⁿ
+  multiLiftNEⁿ (M ∷ Ms) =
+        ∘Properties._ⁿ∘ⁿ- (ℭPr M) (multiLiftNEⁿ Ms)
+    ∘NE Liftⁿ.liftNEⁿ {ℓM} {ℓM'} M MultiNE[ Ms , N ]PrSpace (isCompleteMultiNE Ms N Nc)
 
-    _AryLiftNEⁿ : (n : ℕ) → NE[ n AryNE[ M , N ]PrSpace , n AryNE[ ℭM , N ]PrSpace ]
-    zero  AryLiftNEⁿ = idⁿ
-    suc n AryLiftNEⁿ = (n AryLiftNEⁿ ⁿ∘ⁿ-) ∘NE liftNEⁿ where
-      open ∘Properties ℭM
-      open Liftⁿ M (n AryNE[ M , N ]PrSpace) (isCompleteNAryNE n M N N-com)
-
-    _AryLiftNE : (n : ℕ) → n AryNE[ M , N ] → n AryNE[ ℭM , N ]
-    n AryLiftNE = fst (n AryLiftNEⁿ)
+  multiLiftNE : (M : Vec (PremetricSpace ℓM (ℓ-max ℓM ℓM')) n)
+              → MultiNE[ M , N ] → MultiNE[ [].map ℭPr M , N ]
+  multiLiftNE = fst ∘ multiLiftNEⁿ
